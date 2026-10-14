@@ -76,11 +76,21 @@ echo "exit $?"; done
 when the add-on is disabled, so read the positives first. The probe has been shown to fail:
 removing `XF\Pub\Controller\ForumController` from the listener turns that case to `NULL`.
 
+**The upgrade from the last published release, before each release.** On a fresh forum with
+development mode off — on XF 2.3 and on 2.2 — install the published zip, upgrade to the new one by
+its zip path, and run the job queue. Then check:
+
+- the upgrade output says `Importing add-on data`, not `All data imported`;
+- no `_output/` exists in the installed add-on;
+- on 2.3 a `FileCleanUp` job is queued and runs; on 2.2 none is queued;
+- the forum index and `admin.php` render with no PHP error, and `xf_error_log` gains no rows;
+- both listeners are installed and active, and the probe above passes on that forum.
+
+`Setup.php` has no version-gated steps, so a schema step cannot fail; this proves the files, the
+listeners and the clean-up job arrive as a user receives them.
+
 ## Needs a human
 
 - **A real page.** The probe proves the data, not a template reading it. Put
   `{$xf.reply.templateParent}` in a template on a test style and load a forum, a thread of each
   type the forum has (`thread_view_type_*`), and a page that should show nothing.
-- **The upgrade from the last published release**, from its zip on a forum with development mode
-  off. `Setup.php` has no version-gated steps, so the upgrade cannot fail on a schema change; what
-  is left to see is the post-upgrade clean-up job on XF 2.3, after the job queue has run.
