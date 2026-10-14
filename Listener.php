@@ -19,4 +19,18 @@ class Listener
 			}
 		}
 	}
+
+	/**
+	 * Declares which of this add-on's settings are secrets, for an add-on that reports a forum's
+	 * configuration with the secrets removed. This add-on has no options and reads no config.php
+	 * keys, so there is nothing to declare.
+	 *
+	 * Revisit this when an option or a config.php key is added.
+	 *
+	 * @param array $declarations
+	 */
+	public static function adminApiRedaction(array &$declarations)
+	{
+		$declarations['Hampel/TemplateParent'] = [];
+	}
 }
