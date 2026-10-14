@@ -1,9 +1,86 @@
+# Testing Template Parent
 
-* Class extensions
+What this add-on touches, what breaks quietly, and how each part is checked. There is no PHPUnit
+suite, by decision — see `CLAUDE.md`; the probe below is the automated check instead.
 
-* Code event listeners
+## Surfaces
 
-* Fragile points:
-	
-* Testing:
-	
+| surface | what it is for |
+|---|---|
+| listener `templater_global_data` → `Listener::templaterGlobalData()` | sets `$xf.reply.templateParent` to `forum_view` or `thread_view` on the public forum and thread pages |
+| listener `hampel_admin_api_redaction` → `Listener::adminApiRedaction()` | declares an empty list of secrets; fires only where an add-on defines the event |
+| `Setup::postUpgrade()` | queues XenForo's post-upgrade file clean-up on XF 2.3 and later |
+
+No class extensions, template modifications, options, phrases or templates.
+
+## Fragile points
+
+- **The controller name XenForo reports.** XF 2.2 reports `XF:Forum`; XF 2.3 reports
+  `XF\Pub\Controller\ForumController`. The listener matches both. If a future XenForo reports a
+  third form, the variable stops being set and nothing errors.
+- **The action names.** A forum page is `ForumController::actionForum()` and a thread page is
+  `ThreadController::actionIndex()`. A rename in core silently disables the matching branch.
+- **Only a view reply is tagged.** A redirect, an error or a message page from the same route
+  leaves the variable unset, which is intended.
+
+## Automated
+
+Run from the add-on's root. The probe boots the forum four levels up, builds replies by hand and
+asks XenForo for its global template data, so the installed listener runs exactly as it does on a
+page. Pass `Pub` and then `Admin`; each exits 1 if any case fails.
+
+```bash
+for side in Pub Admin; do php -- "$side" <<'EOF'
+<?php
+$dir = realpath(getcwd() . '/../../../..');
+require $dir . '/src/XF.php';
+XF::start($dir);
+$side = $argv[1];
+$app = XF::setupApp("XF\\$side\\App");
+
+$cases = [
+	['XF:Forum', 'Forum', 'forum_view'],
+	['XF\Pub\Controller\ForumController', 'Forum', 'forum_view'],
+	['XF:Thread', 'Index', 'thread_view'],
+	['XF\Pub\Controller\ThreadController', 'Index', 'thread_view'],
+	['XF:Forum', 'List', null],
+	['XF:Thread', 'Reply', null],
+	['XF:Member', 'Index', null],
+];
+
+$fail = 0;
+foreach ($cases AS [$controller, $action, $expected])
+{
+	if ($side != 'Pub') { $expected = null; }
+	$reply = new \XF\Mvc\Reply\View('', 'some_template');
+	$reply->setControllerClass($controller);
+	$reply->setAction($action);
+	$got = $app->getGlobalTemplateData($reply)['reply']['templateParent'] ?? null;
+	$fail += $got === $expected ? 0 : 1;
+	printf("%-4s %-5s %-36s %-6s %s\n", $got === $expected ? 'ok' : 'FAIL', $side, $controller, $action, var_export($got, true));
+}
+
+$redirect = new \XF\Mvc\Reply\Redirect('/');
+$redirect->setControllerClass('XF:Thread');
+$redirect->setAction('Index');
+$got = $app->getGlobalTemplateData($redirect)['reply']['templateParent'] ?? null;
+$fail += $got === null ? 0 : 1;
+printf("%-4s %-5s redirect from XF:Thread/Index %s\n", $got === null ? 'ok' : 'FAIL', $side, var_export($got, true));
+
+exit($fail ? 1 : 0);
+EOF
+echo "exit $?"; done
+```
+
+**The four `Pub` positives are what make the negatives mean anything.** Every negative also passes
+when the add-on is disabled, so read the positives first. The probe has been shown to fail:
+removing `XF\Pub\Controller\ForumController` from the listener turns that case to `NULL`.
+
+## Needs a human
+
+- **A real page.** The probe proves the data, not a template reading it. Put
+  `{$xf.reply.templateParent}` in a template on a test style and load a forum, a thread of each
+  type the forum has (`thread_view_type_*`), and a page that should show nothing.
+- **The upgrade from the last published release**, from its zip on a forum with development mode
+  off. `Setup.php` has no version-gated steps, so the upgrade cannot fail on a schema change; what
+  is left to see is the post-upgrade clean-up job on XF 2.3, after the job queue has run.
