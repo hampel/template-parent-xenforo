@@ -15,9 +15,11 @@ No class extensions, template modifications, options, phrases or templates.
 
 ## Fragile points
 
-- **The controller name XenForo reports.** XF 2.2 reports `XF:Forum`; XF 2.3 reports
-  `XF\Pub\Controller\ForumController`. The listener matches both. If a future XenForo reports a
-  third form, the variable stops being set and nothing errors.
+- **The controller name XenForo reports.** A route gives the short form (`XF:Forum`,
+  `XF:Thread`); on XF 2.3 a reroute gives the expanded one, so a 2.3 forum page reports
+  `XF\Pub\Controller\ForumController` and a 2.3 thread page reports `XF:Thread`. The listener
+  matches both forms for both controllers. If a future XenForo reports a third form, the variable
+  stops being set and nothing errors.
 - **The action names.** A forum page is `ForumController::actionForum()` and a thread page is
   `ThreadController::actionIndex()`. A rename in core silently disables the matching branch.
 - **Only a view reply is tagged.** A redirect, an error or a message page from the same route
@@ -78,7 +80,9 @@ removing `XF\Pub\Controller\ForumController` from the listener turns that case t
 
 **The upgrade from the last published release, before each release.** On a fresh forum with
 development mode off — on XF 2.3 and on 2.2 — install the published zip, upgrade to the new one by
-its zip path, and run the job queue. Then check:
+its zip path, and run the job queue. On 2.2.0 the commands read a zip path as an add-on id and
+refuse it, so extract each zip's `upload/` over the forum and install or upgrade by id instead.
+Then check:
 
 - the upgrade output says `Importing add-on data`, not `All data imported`;
 - no `_output/` exists in the installed add-on;

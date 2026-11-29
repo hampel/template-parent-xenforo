@@ -32,10 +32,18 @@ it with `$xf.reply.templateParent == 'thread_view'` rather than assume it exists
 
 ### Both controller notations are matched, on purpose
 
-**XF 2.3 reports `getControllerClass()` as the expanded class name**
-(`XF\Pub\Controller\ForumController`) where 2.2 reported the short form (`XF:Forum`). 1.0.1 added
-the expanded names; the short ones stay because the declared floor is XF 2.2.0. Removing either
-silently breaks one version — the variable just stops appearing, and nothing errors.
+**Which form `getControllerClass()` reports depends on how the request reached the controller, not
+only on the XenForo version.** A route names the short form (`XF:Forum`, `XF:Thread`) on 2.2 and
+2.3 alike. On 2.3 a controller that reroutes passes `self::class`, which is the expanded name. A
+forum page always arrives by a reroute — `ForumController::actionIndex()` calls
+`rerouteController(self::class, 'forum')` — so on 2.3 it reports
+`XF\Pub\Controller\ForumController`, while a thread page is dispatched straight from its route and
+reports `XF:Thread`. Seen on rendered pages on XF 2.3.0 Patch 2 on 2026-11-29.
+
+1.0.1 added the expanded names. **The short forms are needed on 2.3 as well, not only for the 2.2
+floor**: raising the floor to 2.3 and dropping them would stop the variable on every thread page.
+The expanded thread name is kept for any reroute that reaches the thread page. Removing any of the
+four fails silently — the variable just stops appearing, and nothing errors.
 
 ## No PHPUnit suite, deliberately — a probe instead
 
