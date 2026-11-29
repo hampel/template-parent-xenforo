@@ -89,8 +89,26 @@ its zip path, and run the job queue. Then check:
 `Setup.php` has no version-gated steps, so a schema step cannot fail; this proves the files, the
 listeners and the clean-up job arrive as a user receives them.
 
+**A real page, before each release.** The probe proves the data, not a template reading it. On a
+fresh XF 2.3 forum with development off and debug on, install the new zip and `Hampel/Seeder`, run
+`seeder:run Sample`, and add a template modification to `PAGE_CONTAINER` — on that forum only —
+that prints `{$xf.reply.templateParent}` and `{$xf.reply.template}` in an HTML comment before
+`</body>`. Fetch every forum, category, search forum and visible thread it seeded as a guest, plus
+a few pages that should show nothing, and expect:
+
+- `forum_view` on every forum, whichever `forum_view_type_*` template rendered;
+- `thread_view` on every thread, whichever `thread_view_type_*` template rendered, the poll thread
+  included;
+- nothing on the forum list, a category, a search forum, a member page, what's new, search, help
+  and a thread's reply page;
+- no new rows in `xf_error_log`, with debug on so a deprecation is not masked.
+
+Run on 2026-11-29 against 1.0.4a1 on XF 2.3.0 Patch 2 and PHP 8.3, with Seeder 1.0.0b14: 14 nodes
+and 19 visible threads covering the discussion, poll, article, question and suggestion types, every
+page as expected and no error rows.
+
 ## Needs a human
 
-- **A real page.** The probe proves the data, not a template reading it. Put
-  `{$xf.reply.templateParent}` in a template on a test style and load a forum, a thread of each
-  type the forum has (`thread_view_type_*`), and a page that should show nothing.
+- **Whether the grouping is the one a style wants.** The page check proves each page carries the
+  value; whether `forum_view` and `thread_view` are the families a style author needs, or another
+  page deserves one, is a judgement rather than a check.
