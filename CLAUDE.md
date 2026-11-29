@@ -47,6 +47,13 @@ forms — with real XenForo classes and no dependencies. Run it after any change
 after an XF upgrade. Revisit the decision if the add-on gains options or more than one listener of
 substance.
 
+## No PHPStan, for the same reason
+
+**The add-on is one listener around one condition, so the package would be its whole dev
+toolchain** — a Composer tree and a lock to keep current, to analyse code the `TESTING.md` probe
+already runs through XenForo itself. Add `hampel/xenforo-phpstan` when the add-on gains a second
+class, or logic beyond that condition, or a `composer.json` for any other reason.
+
 ## `Setup.php` guards a 2.3-only call
 
 `install()`, `upgrade()` and `uninstall()` do nothing; the listener comes from `_output/`.
